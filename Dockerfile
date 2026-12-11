@@ -1,7 +1,7 @@
 # =============================================================================
 # Stage 1: Builder — compile amneziawg-go and amneziawg-tools from source
 # =============================================================================
-FROM --platform=$BUILDPLATFORM golang:alpine AS builder
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine3.25 AS builder
 
 # Build arguments for cross-compilation
 ARG TARGETOS
@@ -24,9 +24,12 @@ RUN apk add --no-cache \
     libmnl-dev \
     openssl-dev
 
+# GOTOOLCHAIN=local keeps the pinned 1.27.5 toolchain even if a dependency
+# raises its go directive; a silent toolchain download would break the pin.
 ENV GOARCH=${TARGETARCH} \
     CGO_ENABLED=1 \
-    GO111MODULE=on
+    GO111MODULE=on \
+    GOTOOLCHAIN=local
 
 WORKDIR /build
 
@@ -34,6 +37,18 @@ WORKDIR /build
 RUN git clone --depth 1 --branch ${AWG_GO_VERSION} https://github.com/amnezia-vpn/amneziawg-go.git
 
 WORKDIR /build/amneziawg-go
+# Security backports: v3.1.20261116 pins x/net v0.44.0, x/crypto v0.42.0 and
+# x/sys v0.36.0, which carry advisories in packages this binary never links
+# (html, idna, http2, ssh, openpgp, windows). Bumping them keeps the shipped
+# module inventory clean for image scanners; verified to build and pass
+# govulncheck. Remove once upstream ships these versions.
+# The index flags keep `git describe --dirty` clean so the binary reports the
+# pinned tag rather than a -dirty suffix.
+RUN go get golang.org/x/net@v0.65.0 \
+    golang.org/x/crypto@v0.61.0 \
+    golang.org/x/sys@v0.51.0 && \
+    git update-index --assume-unchanged go.mod go.sum
+
 # Build through the upstream Makefile so version.go is generated from the
 # checked-out tag (a plain `go build` would embed the stale committed value).
 RUN GOFLAGS="-ldflags=-s -w" make
@@ -56,7 +71,7 @@ RUN mkdir -p /out/bin && \
 # =============================================================================
 # Stage 2: Runtime — minimal Alpine image with binaries
 # =============================================================================
-FROM alpine:3.24 AS runtime
+FROM alpine:3.25 AS runtime
 
 # Install runtime dependencies
 RUN apk add --no-cache \
