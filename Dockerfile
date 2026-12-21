@@ -10,7 +10,7 @@ ARG BUILDARCH
 ARG GOARM
 
 # Version pinning — override at build time without editing Dockerfile
-ARG AWG_GO_VERSION=v3.1.20261116
+ARG AWG_GO_VERSION=v3.1.20261221
 ARG AWG_TOOLS_VERSION=v3.1.20260812
 
 # Install build dependencies
@@ -37,7 +37,7 @@ WORKDIR /build
 RUN git clone --depth 1 --branch ${AWG_GO_VERSION} https://github.com/amnezia-vpn/amneziawg-go.git
 
 WORKDIR /build/amneziawg-go
-# Security backports: v3.1.20261116 pins x/net v0.44.0, x/crypto v0.42.0 and
+# Security backports: v3.1.20261221 still pins x/net v0.44.0, x/crypto v0.42.0 and
 # x/sys v0.36.0, which carry advisories in packages this binary never links
 # (html, idna, http2, ssh, openpgp, windows). Bumping them keeps the shipped
 # module inventory clean for image scanners; verified to build and pass

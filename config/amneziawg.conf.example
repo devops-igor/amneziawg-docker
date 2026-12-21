@@ -115,7 +115,7 @@ AllowedIPs = 0.0.0.0/0
 PersistentKeepalive = 25
 
 # Optional: peer-level advanced security mode (kernel-module peers only).
-# The userspace amneziawg-go daemon v3.1.20261116 has no UAPI support for this
+# The userspace amneziawg-go daemon v3.1.20261221 has no UAPI support for this
 # flag; setting this line at all (even to `off`) makes `awg setconf` fail with
 # "Invalid argument", so leave it commented out for this image.
 # AdvancedSecurity = off
